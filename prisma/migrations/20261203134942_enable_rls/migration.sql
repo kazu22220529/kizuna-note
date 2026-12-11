@@ -1,0 +1,4 @@
+-- Enable Row Level Security
+ALTER TABLE public.members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.attendances ENABLE ROW LEVEL SECURITY;

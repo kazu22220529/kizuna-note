@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EventType {
+  practice
+  match
+  meeting
+}
+
+enum MemberRole {
+  operator
+  parent
+}
+
+enum AttendanceStatus {
+  attending
+  absent
+  undecided
+}
+
+model Member {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authUserId String   @unique @map("auth_user_id") @db.Uuid
+  name       String
+  childName  String   @map("child_name")
+  role       MemberRole @default(parent)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  createdEvents Event[]      @relation("EventCreator")
+  attendances   Attendance[]
+
+  @@map("members")
+}
+
+model Event {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type        EventType
+  title       String
+  date        DateTime  @db.Date
+  startTime   String    @map("start_time") // "09:00"
+  endTime     String    @map("end_time")
+  location    String
+  notes       String?
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy   Member       @relation("EventCreator", fields: [createdById], references: [id])
+  attendances Attendance[]
+
+  @@index([date])
+  @@map("events")
+}
+
+model Attendance {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String           @map("event_id") @db.Uuid
+  memberId  String           @map("member_id") @db.Uuid
+  status    AttendanceStatus
+  comment   String           @default("")
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event  Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, memberId])
+  @@map("attendances")
+}
